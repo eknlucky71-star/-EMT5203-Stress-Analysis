@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMT 5203 | Experimental Stress Analysis</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for interactive engineering graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <header class="main-header">
+        <div class="header-content">
+            <h1>EXPERIMENTAL STRESS ANALYSIS</h1>
+            <p>EMT 5203 | Dedan Kimathi University of Technology</p>
+            <span>Interactive Engineering Analysis Platform</span>
+        </div>
+    </header>
+
+    <nav class="main-navigation">
+        <a href="#home">Home</a>
+        <a href="#stress">2D Stress Analysis</a>
+        <a href="#rectangular">Rectangular Rosette</a>
+        <a href="#delta">Delta Rosette</a>
+        <a href="#validation">Validation</a>
+    </nav>
+
+    <main>
+
+        <!-- HOME SECTION -->
+        <section id="home" class="welcome-section">
+            <h2>Welcome to the Engineering Analysis Platform</h2>
+
+            <p>
+                This application performs two-dimensional stress analysis
+                and strain rosette analysis using the principles of
+                experimental stress analysis and isotropic linear elasticity.
+            </p>
+
+            <div class="module-container">
+
+                <article class="module-card">
+                    <h3>2D Stress Analysis</h3>
+                    <p>Stress transformation, principal stresses and Mohr's circle.</p>
+                    <a href="#stress">Open Module</a>
+                </article>
+
+                <article class="module-card">
+                    <h3>Rectangular Rosette</h3>
+                    <p>Strain analysis using 0°, 45° and 90° measurements.</p>
+                    <a href="#rectangular">Open Module</a>
+                </article>
+
+                <article class="module-card">
+                    <h3>Delta Rosette</h3>
+                    <p>Strain analysis using 0°, 60° and 120° measurements.</p>
+                    <a href="#delta">Open Module</a>
+                </article>
+
+                <article class="module-card">
+                    <h3>Validation</h3>
+                    <p>Comparison of calculated and independently verified results.</p>
+                    <a href="#validation">Open Module</a>
+                </article>
+
+            </div>
+        </section>
+
+
+        <!-- 2D STRESS ANALYSIS -->
+        <section id="stress" class="analysis-section">
+
+            <h2>1. Two-Dimensional Stress Analysis</h2>
+
+            <p>Enter the stress components and the selected plane angle.</p>
+
+            <div class="input-container">
+
+                <label for="sigmaX">Normal Stress σx (MPa)</label>
+                <input type="number" id="sigmaX" value="100" step="any">
+
+                <label for="sigmaY">Normal Stress σy (MPa)</label>
+                <input type="number" id="sigmaY" value="40" step="any">
+
+                <label for="tauXY">Shear Stress τxy (MPa)</label>
+                <input type="number" id="tauXY" value="30" step="any">
+
+                <label for="angle">Plane Angle θ (degrees)</label>
+                <input type="number" id="angle" value="30" step="any">
+
+                <button id="calculateStress">Calculate Stress Analysis</button>
+
+            </div>
+
+            <div id="stressResults" class="results-container">
+                <h3>Stress Analysis Results</h3>
+                <p>Enter your values and calculate to display results.</p>
+            </div>
+
+            <div class="graph-container">
+                <h3>Mohr's Circle</h3>
+                <canvas id="mohrChart"></canvas>
+            </div>
+
+            <div class="graph-container">
+                <h3>Rotated Stress Element</h3>
+                <canvas id="stressElementChart"></canvas>
+            </div>
+
+        </section>
+
+
+        <!-- RECTANGULAR ROSETTE -->
+        <section id="rectangular" class="analysis-section">
+
+            <h2>2. Rectangular Strain Rosette (0°, 45°, 90°)</h2>
+
+            <div class="input-container">
+
+                <label for="rectE0">Strain ε0 (με)</label>
+                <input type="number" id="rectE0" value="500" step="any">
+
+                <label for="rectE45">Strain ε45 (με)</label>
+                <input type="number" id="rectE45" value="300" step="any">
+
+                <label for="rectE90">Strain ε90 (με)</label>
+                <input type="number" id="rectE90" value="100" step="any">
+
+                <label for="rectYoung">Young's Modulus E (GPa)</label>
+                <input type="number" id="rectYoung" value="200" step="any">
+
+                <label for="rectPoisson">Poisson's Ratio ν</label>
+                <input type="number" id="rectPoisson" value="0.3" step="any">
+
+                <button id="calculateRectangular">
+                    Calculate Rectangular Rosette
+                </button>
+
+            </div>
+
+            <div id="rectangularResults" class="results-container">
+                <h3>Rectangular Rosette Results</h3>
+                <p>Results will appear here.</p>
+            </div>
+
+            <div class="graph-container">
+                <h3>Rectangular Rosette Diagram</h3>
+                <canvas id="rectangularChart"></canvas>
+            </div>
+
+        </section>
+
+
+        <!-- DELTA ROSETTE -->
+        <section id="delta" class="analysis-section">
+
+            <h2>3. Delta Strain Rosette (0°, 60°, 120°)</h2>
+
+            <div class="input-container">
+
+                <label for="deltaE0">Strain ε0 (με)</label>
+                <input type="number" id="deltaE0" value="500" step="any">
+
+                <label for="deltaE60">Strain ε60 (με)</label>
+                <input type="number" id="deltaE60" value="350" step="any">
+
+                <label for="deltaE120">Strain ε120 (με)</label>
+                <input type="number" id="deltaE120" value="150" step="any">
+
+                <label for="deltaYoung">Young's Modulus E (GPa)</label>
+                <input type="number" id="deltaYoung" value="200" step="any">
+
+                <label for="deltaPoisson">Poisson's Ratio ν</label>
+                <input type="number" id="deltaPoisson" value="0.3" step="any">
+
+                <button id="calculateDelta">
+                    Calculate Delta Rosette
+                </button>
+
+            </div>
+
+            <div id="deltaResults" class="results-container">
+                <h3>Delta Rosette Results</h3>
+                <p>Results will appear here.</p>
+            </div>
+
+            <div class="graph-container">
+                <h3>Delta Rosette Diagram</h3>
+                <canvas id="deltaChart"></canvas>
+            </div>
+
+        </section>
+
+
+        <!-- VALIDATION -->
+        <section id="validation" class="analysis-section">
+
+            <h2>4. Validation of Results</h2>
+
+            <p>
+                This section will contain predefined engineering test cases,
+                independently calculated expected values and comparisons
+                with the application's computed results.
+            </p>
+
+            <button id="runValidation">Run Validation Tests</button>
+
+            <div id="validationResults" class="results-container">
+                <p>Validation tests have not yet been executed.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>EMT 5203 | Experimental Stress Analysis</p>
+        <p>Department of Mechatronic Engineering</p>
+        <p>Dedan Kimathi University of Technology | Academic Year 2026/2027</p>
+    </footer>
+
+    <!-- Engineering calculation modules -->
+    <script src="stress.js"></script>
+    <script src="rosette.js"></script>
+    <script src="visualization.js"></script>
+    <script src="validation.js"></script>
+
+</body>
+</html>
