@@ -6,9 +6,11 @@
 
    A. Mohr's Circle
    B. Rotated Stress Element
+   C. Rectangular Strain Rosette (0°, 45°, 90°)
+   D. Delta Strain Rosette (0°, 60°, 120°)
 
    Uses Chart.js for Mohr's Circle.
-   Uses HTML Canvas for the rotated stress element.
+   Uses HTML Canvas for engineering diagrams.
 ============================================================ */
 
 "use strict";
@@ -68,8 +70,6 @@ function generateMohrCircleData(results) {
     const center = results.averageStress;
     const radius = results.mohrRadius;
 
-    // Generate points around the complete circle.
-
     const circlePoints = [];
 
     for (let i = 0; i <= 360; i++) {
@@ -79,7 +79,6 @@ function generateMohrCircleData(results) {
         circlePoints.push({
 
             x: center + radius * Math.cos(angle),
-
             y: radius * Math.sin(angle)
 
         });
@@ -153,12 +152,9 @@ function updateMohrCircle(results) {
 
     const data = generateMohrCircleData(results);
 
-    // Remove the previous chart before creating another.
-
     if (mohrChartInstance) {
 
         mohrChartInstance.destroy();
-
         mohrChartInstance = null;
 
     }
@@ -167,136 +163,88 @@ function updateMohrCircle(results) {
 
         {
             label: "Mohr's Circle",
-
             data: data.circlePoints,
-
             type: "line",
-
             borderColor: "#2563eb",
-
             borderWidth: 2.5,
-
             pointRadius: 0,
-
             fill: false,
-
             tension: 0
         },
 
         {
             label: "Original X Face",
-
             data: [data.originalX],
-
             backgroundColor: "#dc2626",
-
             borderColor: "#dc2626",
-
             pointRadius: 6,
-
             pointHoverRadius: 9,
-
             showLine: false
         },
 
         {
             label: "Original Y Face",
-
             data: [data.originalY],
-
             backgroundColor: "#ea580c",
-
             borderColor: "#ea580c",
-
             pointRadius: 6,
-
             pointHoverRadius: 9,
-
             showLine: false
         },
 
         {
             label: "Transformed Stress Point",
-
             data: [data.transformedPoint],
-
             backgroundColor: "#9333ea",
-
             borderColor: "#9333ea",
-
             pointRadius: 7,
-
             pointHoverRadius: 10,
-
             showLine: false
         },
 
         {
             label: "Maximum Principal Stress",
-
             data: [data.principal1],
-
             backgroundColor: "#16a34a",
-
             pointRadius: 7,
-
             pointHoverRadius: 10,
-
             showLine: false
         },
 
         {
             label: "Minimum Principal Stress",
-
             data: [data.principal2],
-
             backgroundColor: "#16a34a",
-
             pointRadius: 7,
-
             pointHoverRadius: 10,
-
             showLine: false
         },
 
         {
             label: "Maximum In-Plane Shear (+)",
-
             data: [data.maximumShearPositive],
-
             backgroundColor: "#0891b2",
-
             pointRadius: 6,
-
             showLine: false
         },
 
         {
             label: "Maximum In-Plane Shear (-)",
-
             data: [data.maximumShearNegative],
-
             backgroundColor: "#0891b2",
-
             pointRadius: 6,
-
             showLine: false
         },
 
         {
             label: "Circle Centre",
-
             data: [data.centerPoint],
-
             backgroundColor: "#111827",
-
             pointRadius: 5,
-
             showLine: false
         }
 
     ];
-
 
     mohrChartInstance = new Chart(canvas, {
 
@@ -309,9 +257,7 @@ function updateMohrCircle(results) {
         options: {
 
             responsive: true,
-
             maintainAspectRatio: true,
-
             aspectRatio: 1.5,
 
             interaction: {
@@ -322,29 +268,21 @@ function updateMohrCircle(results) {
             plugins: {
 
                 title: {
-
                     display: true,
-
                     text: "Mohr's Circle - Two Dimensional Stress Analysis",
-
                     font: {
                         size: 15,
                         weight: "bold"
                     }
-
                 },
 
                 legend: {
-
                     display: true,
-
                     position: "bottom",
-
                     labels: {
                         usePointStyle: true,
                         padding: 12
                     }
-
                 },
 
                 tooltip: {
@@ -375,27 +313,19 @@ function updateMohrCircle(results) {
                 x: {
 
                     type: "linear",
-
                     position: "center",
 
                     title: {
-
                         display: true,
-
                         text: "Normal Stress σ (MPa)",
-
                         font: {
                             weight: "bold"
                         }
-
                     },
 
                     grid: {
-
                         color: "#cbd5e1",
-
                         lineWidth: 1
-
                     }
 
                 },
@@ -403,27 +333,19 @@ function updateMohrCircle(results) {
                 y: {
 
                     type: "linear",
-
                     position: "center",
 
                     title: {
-
                         display: true,
-
                         text: "Shear Stress τ (MPa)",
-
                         font: {
                             weight: "bold"
                         }
-
                     },
 
                     grid: {
-
                         color: "#cbd5e1",
-
                         lineWidth: 1
-
                     }
 
                 }
@@ -448,22 +370,13 @@ function drawArrow(ctx, x1, y1, x2, y2, color, label) {
     const angle = Math.atan2(y2 - y1, x2 - x1);
 
     ctx.strokeStyle = color;
-
     ctx.fillStyle = color;
-
     ctx.lineWidth = 2.5;
 
-    // Arrow shaft
-
     ctx.beginPath();
-
     ctx.moveTo(x1, y1);
-
     ctx.lineTo(x2, y2);
-
     ctx.stroke();
-
-    // Arrow head
 
     ctx.beginPath();
 
@@ -480,15 +393,11 @@ function drawArrow(ctx, x1, y1, x2, y2, color, label) {
     );
 
     ctx.closePath();
-
     ctx.fill();
-
-    // Optional label
 
     if (label) {
 
         ctx.font = "bold 12px Arial";
-
         ctx.fillText(label, x2 + 5, y2 - 5);
 
     }
@@ -523,19 +432,12 @@ function drawRotatedStressElement(results) {
     const ctx = canvas.getContext("2d");
 
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
     ctx.clearRect(0, 0, width, height);
 
-    // Background
-
     ctx.fillStyle = "#ffffff";
-
     ctx.fillRect(0, 0, width, height);
 
-    // Diagram parameters
-
     const centerX = width / 2;
-
     const centerY = height / 2 + 5;
 
     const size = Math.min(width * 0.30, 105);
@@ -543,13 +445,8 @@ function drawRotatedStressElement(results) {
     const theta = results.input.angle * Math.PI / 180;
 
     const sx = results.transformedStress.sigmaXPrime;
-
     const sy = results.transformedStress.sigmaYPrime;
-
     const tau = results.transformedStress.tauXPrimeYPrime;
-
-
-    // Coordinate transformation
 
     function rotatePoint(x, y) {
 
@@ -563,40 +460,26 @@ function drawRotatedStressElement(results) {
 
     }
 
-
-    // Original coordinate axes
-
     ctx.strokeStyle = "#94a3b8";
-
     ctx.lineWidth = 1.5;
-
     ctx.setLineDash([5, 5]);
 
     ctx.beginPath();
 
     ctx.moveTo(20, centerY);
-
     ctx.lineTo(width - 20, centerY);
 
     ctx.moveTo(centerX, 25);
-
     ctx.lineTo(centerX, height - 25);
 
     ctx.stroke();
-
     ctx.setLineDash([]);
-
-
-    // Draw rotated square
 
     const corners = [
 
         rotatePoint(-size, -size),
-
         rotatePoint(size, -size),
-
         rotatePoint(size, size),
-
         rotatePoint(-size, size)
 
     ];
@@ -606,46 +489,28 @@ function drawRotatedStressElement(results) {
     ctx.moveTo(corners[0].x, corners[0].y);
 
     for (let i = 1; i < corners.length; i++) {
-
         ctx.lineTo(corners[i].x, corners[i].y);
-
     }
 
     ctx.closePath();
 
     ctx.fillStyle = "rgba(37, 99, 235, 0.08)";
-
     ctx.fill();
 
     ctx.strokeStyle = "#1e3a8a";
-
     ctx.lineWidth = 3;
-
     ctx.stroke();
 
-
-    // Centre point
-
     ctx.beginPath();
-
     ctx.arc(centerX, centerY, 3, 0, 2 * Math.PI);
-
     ctx.fillStyle = "#1e3a8a";
-
     ctx.fill();
 
-
-    // Normal stress arrows on x' faces
-
     const normalXDirection = sx >= 0 ? 1 : -1;
-
     const normalYDirection = sy >= 0 ? 1 : -1;
 
     const normalColor = "#dc2626";
-
     const shearColor = "#0891b2";
-
-    // Positive x' face
 
     const rightFace = rotatePoint(size, 0);
 
@@ -664,9 +529,6 @@ function drawRotatedStressElement(results) {
         "σx' = " + visualizationNumber(sx)
     );
 
-
-    // Negative x' face
-
     const leftFace = rotatePoint(-size, 0);
 
     const leftEnd = rotatePoint(
@@ -683,9 +545,6 @@ function drawRotatedStressElement(results) {
         normalColor,
         ""
     );
-
-
-    // Positive y' face
 
     const topFace = rotatePoint(0, -size);
 
@@ -704,9 +563,6 @@ function drawRotatedStressElement(results) {
         "σy' = " + visualizationNumber(sy)
     );
 
-
-    // Negative y' face
-
     const bottomFace = rotatePoint(0, size);
 
     const bottomEnd = rotatePoint(
@@ -724,15 +580,7 @@ function drawRotatedStressElement(results) {
         ""
     );
 
-
-    // Shear arrow direction
-
-    // Positive shear follows the standard positive
-    // tau_x'y' sign convention used in stress transformation.
-
     const shearDirection = tau >= 0 ? 1 : -1;
-
-    // Shear on positive x' face
 
     const shearRightStart = rotatePoint(size, 0);
 
@@ -751,9 +599,6 @@ function drawRotatedStressElement(results) {
         "τx'y' = " + visualizationNumber(tau)
     );
 
-
-    // Shear on negative x' face
-
     const shearLeftStart = rotatePoint(-size, 0);
 
     const shearLeftEnd = rotatePoint(
@@ -770,9 +615,6 @@ function drawRotatedStressElement(results) {
         shearColor,
         ""
     );
-
-
-    // Shear on positive y' face
 
     const shearTopStart = rotatePoint(0, -size);
 
@@ -791,9 +633,6 @@ function drawRotatedStressElement(results) {
         ""
     );
 
-
-    // Shear on negative y' face
-
     const shearBottomStart = rotatePoint(0, size);
 
     const shearBottomEnd = rotatePoint(
@@ -811,11 +650,7 @@ function drawRotatedStressElement(results) {
         ""
     );
 
-
-    // Draw angle arc
-
     ctx.strokeStyle = "#16a34a";
-
     ctx.lineWidth = 2;
 
     ctx.beginPath();
@@ -831,13 +666,8 @@ function drawRotatedStressElement(results) {
 
     ctx.stroke();
 
-
-    // Diagram labels
-
     ctx.fillStyle = "#1e293b";
-
     ctx.font = "bold 14px Arial";
-
     ctx.textAlign = "center";
 
     ctx.fillText(
@@ -847,43 +677,254 @@ function drawRotatedStressElement(results) {
     );
 
     ctx.font = "12px Arial";
-
     ctx.fillStyle = "#64748b";
 
     ctx.fillText(
-        "Rotation angle θ = " +
-        results.input.angle +
-        "°",
+        "Rotation angle θ = " + results.input.angle + "°",
         centerX,
         height - 12
     );
 
-
-    // Legend
-
     ctx.textAlign = "left";
 
     ctx.fillStyle = normalColor;
-
     ctx.fillRect(15, 38, 12, 12);
 
     ctx.fillStyle = "#334155";
-
     ctx.fillText("Normal stress", 33, 49);
 
     ctx.fillStyle = shearColor;
-
     ctx.fillRect(150, 38, 12, 12);
 
     ctx.fillStyle = "#334155";
-
     ctx.fillText("Shear stress", 168, 49);
 
 }
 
 
 // ============================================================
-// 8. INITIALIZATION
+// 8. GENERAL STRAIN ROSETTE DIAGRAM FUNCTION
+// ============================================================
+
+function drawRosetteDiagram(canvasId, angles, title, gaugeNames) {
+
+    const canvas = document.getElementById(canvasId);
+
+    if (!canvas) {
+        console.error("Rosette canvas not found:", canvasId);
+        return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+
+    const width = Math.max(rect.width, 320);
+    const height = 370;
+
+    const pixelRatio = window.devicePixelRatio || 1;
+
+    canvas.width = width * pixelRatio;
+    canvas.height = height * pixelRatio;
+
+    canvas.style.width = "100%";
+    canvas.style.height = height + "px";
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Background
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+
+    const centerX = width / 2;
+    const centerY = 190;
+
+    const radius = Math.min(width * 0.29, 115);
+
+    // Diagram title
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(title, centerX, 25);
+
+    // Reference coordinate axes
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+
+    ctx.beginPath();
+
+    ctx.moveTo(centerX - radius - 35, centerY);
+    ctx.lineTo(centerX + radius + 35, centerY);
+
+    ctx.moveTo(centerX, centerY - radius - 35);
+    ctx.lineTo(centerX, centerY + radius + 35);
+
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 12px Arial";
+
+    ctx.fillText("X", centerX + radius + 43, centerY + 4);
+
+    ctx.fillText("Y", centerX + 5, centerY - radius - 40);
+
+    // Circular reference
+
+    ctx.beginPath();
+
+    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Draw each strain gauge
+
+    angles.forEach(function(angle, index) {
+
+        const radians = angle * Math.PI / 180;
+
+        const x1 = centerX - radius * Math.cos(radians);
+        const y1 = centerY + radius * Math.sin(radians);
+
+        const x2 = centerX + radius * Math.cos(radians);
+        const y2 = centerY - radius * Math.sin(radians);
+
+        // Gauge direction line
+
+        ctx.beginPath();
+
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+
+        ctx.stroke();
+
+        // Gauge end markers
+
+        [ {x:x1, y:y1}, {x:x2, y:y2} ].forEach(function(point) {
+
+            ctx.beginPath();
+
+            ctx.arc(point.x, point.y, 5, 0, 2 * Math.PI);
+
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fill();
+
+        });
+
+        // Gauge label position
+
+        const labelRadius = radius + 32;
+
+        const labelX = centerX + labelRadius * Math.cos(radians);
+
+        const labelY = centerY - labelRadius * Math.sin(radians);
+
+        ctx.fillStyle = "#1e40af";
+        ctx.font = "bold 13px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            gaugeNames[index] + " (" + angle + "°)",
+            labelX,
+            labelY
+        );
+
+    });
+
+    // Centre point
+
+    ctx.beginPath();
+
+    ctx.arc(centerX, centerY, 5, 0, 2 * Math.PI);
+
+    ctx.fillStyle = "#dc2626";
+    ctx.fill();
+
+    // Angle markings
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "12px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "Gauge orientation measured anticlockwise from +X",
+        centerX,
+        height - 20
+    );
+
+    // Legend
+
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(centerX - 95, height - 48, 15, 8);
+
+    ctx.fillStyle = "#334155";
+    ctx.fillText(
+        "Strain gauge direction",
+        centerX + 25,
+        height - 40
+    );
+
+}
+
+
+// ============================================================
+// 9. RECTANGULAR STRAIN ROSETTE DIAGRAM
+// ============================================================
+
+function drawRectangularRosette() {
+
+    drawRosetteDiagram(
+
+        "rectangularChart",
+
+        [0, 45, 90],
+
+        "RECTANGULAR STRAIN ROSETTE",
+
+        ["Gauge A", "Gauge B", "Gauge C"]
+
+    );
+
+}
+
+
+// ============================================================
+// 10. DELTA STRAIN ROSETTE DIAGRAM
+// ============================================================
+
+function drawDeltaRosette() {
+
+    drawRosetteDiagram(
+
+        "deltaChart",
+
+        [0, 60, 120],
+
+        "DELTA STRAIN ROSETTE",
+
+        ["Gauge A", "Gauge B", "Gauge C"]
+
+    );
+
+}
+
+
+// ============================================================
+// 11. INITIALIZATION
 // ============================================================
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -891,6 +932,27 @@ document.addEventListener("DOMContentLoaded", function () {
     console.log(
         "EMT 5203 Visualization Module Loaded Successfully."
     );
+
+    // Draw rectangular rosette diagram.
+
+    drawRectangularRosette();
+
+    // Draw delta rosette diagram.
+
+    drawDeltaRosette();
+
+});
+
+
+// ============================================================
+// 12. REDRAW DIAGRAMS WHEN WINDOW SIZE CHANGES
+// ============================================================
+
+window.addEventListener("resize", function() {
+
+    drawRectangularRosette();
+
+    drawDeltaRosette();
 
 });
 
