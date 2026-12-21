@@ -542,7 +542,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 results,
                 "rectangularResults"
             );
-
+if (typeof drawRosetteDiagram === "function") {
+    drawRosetteDiagram("rectangular", results);
+}
         } catch (error) {
             if (output) {
                 output.innerHTML = `
@@ -617,7 +619,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 results,
                 "deltaResults"
             );
-
+if (typeof drawRosetteDiagram === "function") {
+    drawRosetteDiagram("delta", results);
+}
         } catch (error) {
             if (output) {
                 output.innerHTML = `
