@@ -17,9 +17,6 @@
    - Principal stresses
 
    Material model: Isotropic linear elasticity, plane stress
-
-   Strain output unit: Microstrain (με)
-   Stress output unit: MPa
 ============================================================ */
 
 "use strict";
@@ -29,23 +26,21 @@
 // 1. UNIT CONVERSION AND FORMATTING
 // ============================================================
 
-// Microstrain to dimensionless strain
 function microstrainToStrain(value) {
     return value * 1e-6;
 }
 
-// Dimensionless strain to microstrain
 function strainToMicrostrain(value) {
     return value * 1e6;
 }
 
-// Convert degrees to radians
 function rosetteDegreesToRadians(angle) {
     return angle * Math.PI / 180;
 }
 
-// Format numerical results
 function formatRosetteNumber(value, decimals = 3) {
+    if (!Number.isFinite(value)) return "N/A";
+
     if (Math.abs(value) < 1e-10) {
         value = 0;
     }
@@ -59,7 +54,6 @@ function formatRosetteNumber(value, decimals = 3) {
 // ============================================================
 
 function validateMaterialProperties(E, nu) {
-
     if (!Number.isFinite(E) || E <= 0) {
         throw new Error("Young's modulus must be greater than zero.");
     }
@@ -77,6 +71,13 @@ function validateMaterialProperties(E, nu) {
 // ============================================================
 
 function calculateRosetteComponents(type, measurements) {
+    if (!Array.isArray(measurements) || measurements.length !== 3) {
+        throw new Error("Exactly three strain measurements are required.");
+    }
+
+    if (!measurements.every(Number.isFinite)) {
+        throw new Error("All strain measurements must be valid numbers.");
+    }
 
     const [e0, eSecond, eThird] = measurements.map(
         microstrainToStrain
@@ -86,24 +87,15 @@ function calculateRosetteComponents(type, measurements) {
     let epsilonY;
     let gammaXY;
 
-    // --------------------------------------------------------
-    // A. RECTANGULAR ROSETTE: 0, 45, 90 DEGREES
-    // --------------------------------------------------------
-
+    // RECTANGULAR ROSETTE: 0, 45, 90 DEGREES
     if (type === "rectangular") {
-
         epsilonX = e0;
         epsilonY = eThird;
         gammaXY = 2 * eSecond - e0 - eThird;
-
     }
 
-    // --------------------------------------------------------
-    // B. DELTA ROSETTE: 0, 60, 120 DEGREES
-    // --------------------------------------------------------
-
+    // DELTA ROSETTE: 0, 60, 120 DEGREES
     else if (type === "delta") {
-
         epsilonX = e0;
 
         epsilonY = (
@@ -113,7 +105,6 @@ function calculateRosetteComponents(type, measurements) {
         gammaXY = (
             2 / Math.sqrt(3)
         ) * (eSecond - eThird);
-
     }
 
     else {
@@ -139,7 +130,6 @@ function calculateRosetteComponents(type, measurements) {
 // ============================================================
 
 function calculatePrincipalStrains(epsilonX, epsilonY, gammaXY) {
-
     const averageStrain = (epsilonX + epsilonY) / 2;
 
     const radius = Math.hypot(
@@ -150,7 +140,6 @@ function calculatePrincipalStrains(epsilonX, epsilonY, gammaXY) {
     const epsilon1 = averageStrain + radius;
     const epsilon2 = averageStrain - radius;
 
-    // Principal strain direction
     const theta1 = (
         0.5 * Math.atan2(
             gammaXY,
@@ -160,7 +149,6 @@ function calculatePrincipalStrains(epsilonX, epsilonY, gammaXY) {
 
     const theta2 = theta1 + 90;
 
-    // Maximum engineering shear strain
     const maximumEngineeringShearStrain = 2 * radius;
 
     return {
@@ -186,14 +174,13 @@ function calculateRosetteStresses(
     E,
     nu
 ) {
-
-    // Convert GPa to MPa
+    // Convert Young's modulus from GPa to MPa.
     const E_MPa = E * 1000;
 
-    // Shear modulus
+    // Shear modulus.
     const G_MPa = E_MPa / (2 * (1 + nu));
 
-    // Normal stresses
+    // Normal stresses.
     const sigmaX = (
         E_MPa / (1 - nu * nu)
     ) * (epsilonX + nu * epsilonY);
@@ -202,10 +189,10 @@ function calculateRosetteStresses(
         E_MPa / (1 - nu * nu)
     ) * (epsilonY + nu * epsilonX);
 
-    // Engineering shear strain to shear stress
+    // Engineering shear strain to shear stress.
     const tauXY = G_MPa * gammaXY;
 
-    // Principal stresses
+    // Principal stresses.
     const averageStress = (sigmaX + sigmaY) / 2;
 
     const radius = Math.hypot(
@@ -216,7 +203,7 @@ function calculateRosetteStresses(
     const sigma1 = averageStress + radius;
     const sigma2 = averageStress - radius;
 
-    // Principal stress directions
+    // Principal stress directions.
     const theta1 = (
         0.5 * Math.atan2(
             2 * tauXY,
@@ -251,7 +238,6 @@ function calculateRosetteAnalysis(
     E,
     nu
 ) {
-
     if (!Array.isArray(measurements) || measurements.length !== 3) {
         throw new Error(
             "Exactly three strain measurements are required."
@@ -266,20 +252,20 @@ function calculateRosetteAnalysis(
 
     validateMaterialProperties(E, nu);
 
-    // Calculate strain components in dimensionless form
+    // Calculate strain components in dimensionless form.
     const components = calculateRosetteComponents(
         type,
         measurements
     );
 
-    // Calculate principal strains in dimensionless form
+    // Calculate principal strains.
     const principalStrains = calculatePrincipalStrains(
         components.epsilonX,
         components.epsilonY,
         components.gammaXY
     );
 
-    // Calculate stresses using dimensionless strain
+    // Calculate stresses using dimensionless strain.
     const stresses = calculateRosetteStresses(
         components.epsilonX,
         components.epsilonY,
@@ -289,7 +275,6 @@ function calculateRosetteAnalysis(
     );
 
     return {
-
         type,
 
         material: {
@@ -299,25 +284,15 @@ function calculateRosetteAnalysis(
 
         measuredStrains: components.measuredStrains,
 
-        // Return strain components in microstrain
+        // Public strain results are in microstrain (με).
         strainComponents: {
-
-            epsilonX: strainToMicrostrain(
-                components.epsilonX
-            ),
-
-            epsilonY: strainToMicrostrain(
-                components.epsilonY
-            ),
-
-            gammaXY: strainToMicrostrain(
-                components.gammaXY
-            )
+            epsilonX: strainToMicrostrain(components.epsilonX),
+            epsilonY: strainToMicrostrain(components.epsilonY),
+            gammaXY: strainToMicrostrain(components.gammaXY)
         },
 
-        // Return principal strains in microstrain
+        // Principal strains are also in microstrain (με).
         principalStrains: {
-
             averageStrain: strainToMicrostrain(
                 principalStrains.averageStrain
             ),
@@ -342,17 +317,14 @@ function calculateRosetteAnalysis(
             )
         },
 
-        // Retain dimensionless values for further calculations
+        // Dimensionless values retained for further calculations.
         strainComponentsDimensionless: {
-
             epsilonX: components.epsilonX,
             epsilonY: components.epsilonY,
             gammaXY: components.gammaXY
-
         },
 
         stresses
-
     };
 }
 
@@ -362,7 +334,6 @@ function calculateRosetteAnalysis(
 // ============================================================
 
 function displayRosetteResults(results, outputId) {
-
     const output = document.getElementById(outputId);
 
     if (!output) {
@@ -381,7 +352,6 @@ function displayRosetteResults(results, outputId) {
             : "Delta Rosette";
 
     output.innerHTML = `
-
         <h3>${rosetteName} - Calculated Results</h3>
 
         <h4>1. Normal and Engineering Shear Strains</h4>
@@ -391,17 +361,14 @@ function displayRosetteResults(results, outputId) {
                 <th>Parameter</th>
                 <th>Value</th>
             </tr>
-
             <tr>
                 <td>Normal Strain εx</td>
                 <td>${formatRosetteNumber(strain.epsilonX)} με</td>
             </tr>
-
             <tr>
                 <td>Normal Strain εy</td>
                 <td>${formatRosetteNumber(strain.epsilonY)} με</td>
             </tr>
-
             <tr>
                 <td>Engineering Shear Strain γxy</td>
                 <td>${formatRosetteNumber(strain.gammaXY)} με</td>
@@ -415,27 +382,22 @@ function displayRosetteResults(results, outputId) {
                 <th>Parameter</th>
                 <th>Value</th>
             </tr>
-
             <tr>
                 <td>Maximum Principal Strain ε1</td>
                 <td>${formatRosetteNumber(principal.epsilon1)} με</td>
             </tr>
-
             <tr>
                 <td>Minimum Principal Strain ε2</td>
                 <td>${formatRosetteNumber(principal.epsilon2)} με</td>
             </tr>
-
             <tr>
                 <td>First Principal Direction</td>
                 <td>${principal.theta1.toFixed(2)}°</td>
             </tr>
-
             <tr>
                 <td>Second Principal Direction</td>
                 <td>${principal.theta2.toFixed(2)}°</td>
             </tr>
-
             <tr>
                 <td>Maximum Engineering Shear Strain</td>
                 <td>
@@ -453,17 +415,13 @@ function displayRosetteResults(results, outputId) {
                 <td>Young's Modulus E</td>
                 <td>${results.material.youngModulusGPa} GPa</td>
             </tr>
-
             <tr>
                 <td>Poisson's Ratio ν</td>
                 <td>${results.material.poissonRatio}</td>
             </tr>
-
             <tr>
                 <td>Shear Modulus G</td>
-                <td>
-                    ${formatRosetteNumber(stress.shearModulus)} MPa
-                </td>
+                <td>${formatRosetteNumber(stress.shearModulus)} MPa</td>
             </tr>
         </table>
 
@@ -474,17 +432,14 @@ function displayRosetteResults(results, outputId) {
                 <th>Parameter</th>
                 <th>Value</th>
             </tr>
-
             <tr>
                 <td>Normal Stress σx</td>
                 <td>${formatRosetteNumber(stress.sigmaX)} MPa</td>
             </tr>
-
             <tr>
                 <td>Normal Stress σy</td>
                 <td>${formatRosetteNumber(stress.sigmaY)} MPa</td>
             </tr>
-
             <tr>
                 <td>Shear Stress τxy</td>
                 <td>${formatRosetteNumber(stress.tauXY)} MPa</td>
@@ -498,37 +453,29 @@ function displayRosetteResults(results, outputId) {
                 <th>Parameter</th>
                 <th>Value</th>
             </tr>
-
             <tr>
                 <td>Maximum Principal Stress σ1</td>
                 <td>${formatRosetteNumber(stress.sigma1)} MPa</td>
             </tr>
-
             <tr>
                 <td>Minimum Principal Stress σ2</td>
                 <td>${formatRosetteNumber(stress.sigma2)} MPa</td>
             </tr>
-
             <tr>
                 <td>First Principal Stress Direction</td>
                 <td>${stress.theta1.toFixed(2)}°</td>
             </tr>
-
             <tr>
                 <td>Second Principal Stress Direction</td>
                 <td>${stress.theta2.toFixed(2)}°</td>
             </tr>
-
             <tr>
                 <td>Maximum In-Plane Shear Stress</td>
                 <td>
-                    ${formatRosetteNumber(
-                        stress.maximumShearStress
-                    )} MPa
+                    ${formatRosetteNumber(stress.maximumShearStress)} MPa
                 </td>
             </tr>
         </table>
-
     `;
 }
 
@@ -538,7 +485,6 @@ function displayRosetteResults(results, outputId) {
 // ============================================================
 
 document.addEventListener("DOMContentLoaded", function () {
-
     const button = document.getElementById(
         "calculateRectangular"
     );
@@ -546,13 +492,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!button) return;
 
     button.addEventListener("click", function () {
-
         const output = document.getElementById(
             "rectangularResults"
         );
 
         try {
-
             const fields = [
                 "rectE0",
                 "rectE45",
@@ -562,7 +506,6 @@ document.addEventListener("DOMContentLoaded", function () {
             ];
 
             for (const id of fields) {
-
                 const element = document.getElementById(id);
 
                 if (!element || element.value.trim() === "") {
@@ -573,13 +516,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const measurements = [
-
                 Number(document.getElementById("rectE0").value),
-
                 Number(document.getElementById("rectE45").value),
-
                 Number(document.getElementById("rectE90").value)
-
             ];
 
             const E = Number(
@@ -605,16 +544,14 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
         } catch (error) {
-
-            output.innerHTML = `
-                <h3>Calculation Error</h3>
-                <p>${error.message}</p>
-            `;
-
+            if (output) {
+                output.innerHTML = `
+                    <h3>Calculation Error</h3>
+                    <p>${error.message}</p>
+                `;
+            }
         }
-
     });
-
 });
 
 
@@ -623,7 +560,6 @@ document.addEventListener("DOMContentLoaded", function () {
 // ============================================================
 
 document.addEventListener("DOMContentLoaded", function () {
-
     const button = document.getElementById(
         "calculateDelta"
     );
@@ -631,13 +567,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!button) return;
 
     button.addEventListener("click", function () {
-
         const output = document.getElementById(
             "deltaResults"
         );
 
         try {
-
             const fields = [
                 "deltaE0",
                 "deltaE60",
@@ -647,7 +581,6 @@ document.addEventListener("DOMContentLoaded", function () {
             ];
 
             for (const id of fields) {
-
                 const element = document.getElementById(id);
 
                 if (!element || element.value.trim() === "") {
@@ -658,13 +591,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const measurements = [
-
                 Number(document.getElementById("deltaE0").value),
-
                 Number(document.getElementById("deltaE60").value),
-
                 Number(document.getElementById("deltaE120").value)
-
             ];
 
             const E = Number(
@@ -690,14 +619,12 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
         } catch (error) {
-
-            output.innerHTML = `
-                <h3>Calculation Error</h3>
-                <p>${error.message}</p>
-            `;
-
+            if (output) {
+                output.innerHTML = `
+                    <h3>Calculation Error</h3>
+                    <p>${error.message}</p>
+                `;
+            }
         }
-
     });
-
 });
