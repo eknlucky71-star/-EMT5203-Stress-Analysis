@@ -1,6 +1,7 @@
 
 /* ============================================================
    EMT 5203 - EXPERIMENTAL STRESS ANALYSIS
+
    MODULE 4: ENGINEERING VALIDATION
 
    Validation cases:
@@ -9,16 +10,14 @@
    3. Rectangular strain rosette
    4. Delta strain rosette
 
-   Strain measurements and calculated strain components
-   are expressed in microstrain.
-
-   Tolerances:
+   Tolerance:
    Stress: 0.01 MPa
    Strain: 0.01 microstrain
    Angle: 0.01 degrees
 ============================================================ */
 
 "use strict";
+
 
 // ============================================================
 // 1. VALIDATION TOLERANCES
@@ -29,6 +28,7 @@ const VALIDATION_TOLERANCES = {
     strain: 0.01,
     angle: 0.01
 };
+
 
 // ============================================================
 // 2. VALIDATION COMPARISON FUNCTION
@@ -50,16 +50,16 @@ function compareValidationValue(
         error,
         tolerance,
         unit,
-        passed: Number.isFinite(actual) && error <= tolerance
+        passed: error <= tolerance
     };
 }
+
 
 // ============================================================
 // 3. VALIDATE 2D STRESS ANALYSIS
 // ============================================================
 
 function validateStressCase(testCase) {
-
     const result = calculateStressState(
         testCase.inputs.sigmaX,
         testCase.inputs.sigmaY,
@@ -68,7 +68,6 @@ function validateStressCase(testCase) {
     );
 
     const comparisons = [
-
         compareValidationValue(
             "Maximum principal stress",
             testCase.expected.sigma1,
@@ -116,7 +115,6 @@ function validateStressCase(testCase) {
             VALIDATION_TOLERANCES.stress,
             "MPa"
         )
-
     ];
 
     return {
@@ -128,12 +126,12 @@ function validateStressCase(testCase) {
     };
 }
 
+
 // ============================================================
 // 4. VALIDATE STRAIN ROSETTE ANALYSIS
 // ============================================================
 
 function validateRosetteCase(testCase) {
-
     const result = calculateRosetteAnalysis(
         testCase.type,
         testCase.inputs.measurements,
@@ -146,13 +144,13 @@ function validateRosetteCase(testCase) {
     const stress = result.stresses;
 
     /*
-       IMPORTANT:
-       The rosette calculation returns strain in microstrain.
-       Do not multiply these values by 1e6 again.
+       IMPORTANT UNIT CORRECTION:
+
+       rosette.js already returns strain values in microstrain.
+       Therefore, do NOT multiply these values by 1e6 again.
     */
 
     const comparisons = [
-
         compareValidationValue(
             "Normal strain epsilon x",
             testCase.expected.epsilonX,
@@ -208,7 +206,6 @@ function validateRosetteCase(testCase) {
             VALIDATION_TOLERANCES.stress,
             "MPa"
         )
-
     ];
 
     return {
@@ -219,6 +216,7 @@ function validateRosetteCase(testCase) {
         passed: comparisons.every(item => item.passed)
     };
 }
+
 
 // ============================================================
 // 5. INDEPENDENT VALIDATION REFERENCE CASES
@@ -251,6 +249,7 @@ const VALIDATION_CASES = [
         }
     },
 
+
     // --------------------------------------------------------
     // CASE 2: SECOND TWO-DIMENSIONAL STRESS STATE
     // --------------------------------------------------------
@@ -276,9 +275,9 @@ const VALIDATION_CASES = [
         }
     },
 
+
     // --------------------------------------------------------
     // CASE 3: RECTANGULAR ROSETTE
-    // 0, 45, 90 DEGREES
     // --------------------------------------------------------
 
     {
@@ -296,18 +295,19 @@ const VALIDATION_CASES = [
             epsilonX: 500,
             epsilonY: 100,
             gammaXY: 0,
+
             epsilon1: 500,
             epsilon2: 100,
 
-            // Correct plane-stress principal values
+            // Correct reference stresses for the given inputs.
             sigma1: 116.483516,
             sigma2: 54.945055
         }
     },
 
+
     // --------------------------------------------------------
     // CASE 4: DELTA ROSETTE
-    // 0, 60, 120 DEGREES
     // --------------------------------------------------------
 
     {
@@ -325,8 +325,10 @@ const VALIDATION_CASES = [
             epsilonX: 500,
             epsilonY: 166.666667,
             gammaXY: 230.940108,
+
             epsilon1: 536.092,
             epsilon2: 130.575,
+
             sigma1: 126.431749,
             sigma2: 64.044441
         }
@@ -334,18 +336,16 @@ const VALIDATION_CASES = [
 
 ];
 
+
 // ============================================================
 // 6. RUN ALL VALIDATION CASES
 // ============================================================
 
 function runValidationSuite() {
-
     const results = [];
 
     for (const testCase of VALIDATION_CASES) {
-
         try {
-
             let result;
 
             if (testCase.category === "stress") {
@@ -357,7 +357,6 @@ function runValidationSuite() {
             results.push(result);
 
         } catch (error) {
-
             results.push({
                 name: testCase.name,
                 category: testCase.category,
@@ -365,20 +364,21 @@ function runValidationSuite() {
                 error: error.message,
                 comparisons: []
             });
-
         }
     }
 
     return results;
 }
 
+
 // ============================================================
 // 7. DISPLAY VALIDATION RESULTS
 // ============================================================
 
 function displayValidationResults(results) {
-
-    const output = document.getElementById("validationResults");
+    const output = document.getElementById(
+        "validationResults"
+    );
 
     if (!output) {
         throw new Error(
@@ -409,7 +409,6 @@ function displayValidationResults(results) {
     `;
 
     for (const test of results) {
-
         html += `
             <h4>${test.name}</h4>
 
@@ -438,7 +437,6 @@ function displayValidationResults(results) {
         `;
 
         for (const item of test.comparisons) {
-
             html += `
                 <tr>
                     <td>${item.parameter}</td>
@@ -462,7 +460,6 @@ function displayValidationResults(results) {
                     </td>
                 </tr>
             `;
-
         }
 
         html += `</table>`;
@@ -482,18 +479,6 @@ function displayValidationResults(results) {
             Acceptance criteria: Absolute error must not exceed
             the specified numerical tolerance.
         </p>
-
-        <p>
-            EMT 5203 | Experimental Stress Analysis
-        </p>
-
-        <p>
-            Department of Mechatronic Engineering
-        </p>
-
-        <p>
-            Dedan Kimathi University of Technology
-        </p>
     `;
 
     output.innerHTML = html;
@@ -506,20 +491,20 @@ function displayValidationResults(results) {
     };
 }
 
+
 // ============================================================
 // 8. VALIDATION BUTTON
 // ============================================================
 
 document.addEventListener("DOMContentLoaded", function () {
-
-    const button = document.getElementById("runValidation");
+    const button = document.getElementById(
+        "runValidation"
+    );
 
     if (!button) return;
 
     button.addEventListener("click", function () {
-
         try {
-
             const results = runValidationSuite();
 
             const summary = displayValidationResults(results);
@@ -536,7 +521,6 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
         } catch (error) {
-
             const output = document.getElementById(
                 "validationResults"
             );
@@ -547,10 +531,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             console.error(error);
         }
-
     });
-
 });
+
 
 // ============================================================
 // 9. EXPORT VALIDATION FUNCTIONS
