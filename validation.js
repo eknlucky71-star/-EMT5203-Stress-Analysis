@@ -2,21 +2,24 @@
 /* ============================================================
    EMT 5203 - EXPERIMENTAL STRESS ANALYSIS
 
-   MODULE 4: ENGINEERING VALIDATION
+   MODULE 4: ENGINEERING CALCULATION VALIDATION
 
-   Validation cases:
-   1. Combined 2D stress state
-   2. Second 2D stress state
-   3. Rectangular strain rosette
-   4. Delta strain rosette
+   VALIDATION TESTS:
+   1. Two-Dimensional Stress Analysis - Test 1
+   2. Two-Dimensional Stress Analysis - Test 2
+   3. Rectangular Strain Rosette
+   4. Delta Strain Rosette
 
-   Compares application outputs against independently
-   calculated reference values.
+   Compares computed engineering results against
+   independently calculated expected values.
 
-   Tolerance:
-   Stress: 0.01 MPa
-   Strain: 0.01 microstrain
-   Angle: 0.01 degrees
+   Dependencies:
+   - stress.js
+   - rosette.js
+
+   HTML Elements:
+   - runValidation
+   - validationResults
 ============================================================ */
 
 "use strict";
@@ -28,256 +31,35 @@
 
 const VALIDATION_TOLERANCES = {
 
-    stress: 0.01,
-
-    strain: 0.01,
-
-    angle: 0.01
+    stress: 0.01,       // MPa
+    strain: 0.01,       // microstrain
+    angle: 0.01         // degrees
 
 };
 
 
 // ============================================================
-// 2. VALIDATION COMPARISON FUNCTION
-// ============================================================
-
-function compareValidationValue(
-    parameter,
-    expected,
-    actual,
-    tolerance,
-    unit
-) {
-
-    const error = Math.abs(expected - actual);
-
-    const passed = error <= tolerance;
-
-    return {
-
-        parameter,
-
-        expected,
-
-        actual,
-
-        error,
-
-        tolerance,
-
-        unit,
-
-        passed
-
-    };
-
-}
-
-
-// ============================================================
-// 3. VALIDATE 2D STRESS ANALYSIS
-// ============================================================
-
-function validateStressCase(testCase) {
-
-    const result = calculateStressState(
-        testCase.inputs.sigmaX,
-        testCase.inputs.sigmaY,
-        testCase.inputs.tauXY,
-        testCase.inputs.angle
-    );
-
-    const comparisons = [
-
-        compareValidationValue(
-            "Maximum principal stress",
-            testCase.expected.sigma1,
-            result.principalStresses.sigma1,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        ),
-
-        compareValidationValue(
-            "Minimum principal stress",
-            testCase.expected.sigma2,
-            result.principalStresses.sigma2,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        ),
-
-        compareValidationValue(
-            "Principal direction",
-            testCase.expected.theta1,
-            result.principalDirections.theta1,
-            VALIDATION_TOLERANCES.angle,
-            "degrees"
-        ),
-
-        compareValidationValue(
-            "Maximum in-plane shear stress",
-            testCase.expected.maximumShear,
-            result.maximumShear,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        ),
-
-        compareValidationValue(
-            "Transformed normal stress",
-            testCase.expected.sigmaPrime,
-            result.transformedStress.sigmaXPrime,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        ),
-
-        compareValidationValue(
-            "Transformed shear stress",
-            testCase.expected.tauPrime,
-            result.transformedStress.tauXPrimeYPrime,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        )
-
-    ];
-
-    return {
-
-        name: testCase.name,
-
-        category: "2D Stress Analysis",
-
-        inputs: testCase.inputs,
-
-        comparisons,
-
-        passed: comparisons.every(item => item.passed)
-
-    };
-
-}
-
-
-// ============================================================
-// 4. VALIDATE STRAIN ROSETTE ANALYSIS
-// ============================================================
-
-function validateRosetteCase(testCase) {
-
-    const result = calculateRosetteAnalysis(
-        testCase.type,
-        testCase.inputs.measurements,
-        testCase.inputs.E,
-        testCase.inputs.nu
-    );
-
-    const strain = result.strainComponents;
-
-    const principal = result.principalStrains;
-
-    const stress = result.stresses;
-
-
-    const comparisons = [
-
-        compareValidationValue(
-            "Normal strain epsilon x",
-            testCase.expected.epsilonX,
-            strain.epsilonX * 1e6,
-            VALIDATION_TOLERANCES.strain,
-            "microstrain"
-        ),
-
-        compareValidationValue(
-            "Normal strain epsilon y",
-            testCase.expected.epsilonY,
-            strain.epsilonY * 1e6,
-            VALIDATION_TOLERANCES.strain,
-            "microstrain"
-        ),
-
-        compareValidationValue(
-            "Engineering shear strain",
-            testCase.expected.gammaXY,
-            strain.gammaXY * 1e6,
-            VALIDATION_TOLERANCES.strain,
-            "microstrain"
-        ),
-
-        compareValidationValue(
-            "Maximum principal strain",
-            testCase.expected.epsilon1,
-            principal.epsilon1 * 1e6,
-            VALIDATION_TOLERANCES.strain,
-            "microstrain"
-        ),
-
-        compareValidationValue(
-            "Minimum principal strain",
-            testCase.expected.epsilon2,
-            principal.epsilon2 * 1e6,
-            VALIDATION_TOLERANCES.strain,
-            "microstrain"
-        ),
-
-        compareValidationValue(
-            "Maximum principal stress",
-            testCase.expected.sigma1,
-            stress.sigma1,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        ),
-
-        compareValidationValue(
-            "Minimum principal stress",
-            testCase.expected.sigma2,
-            stress.sigma2,
-            VALIDATION_TOLERANCES.stress,
-            "MPa"
-        )
-
-    ];
-
-
-    return {
-
-        name: testCase.name,
-
-        category: "Strain Rosette Analysis",
-
-        inputs: testCase.inputs,
-
-        comparisons,
-
-        passed: comparisons.every(item => item.passed)
-
-    };
-
-}
-
-
-// ============================================================
-// 5. INDEPENDENT VALIDATION REFERENCE CASES
+// 2. VALIDATION TEST CASES
 // ============================================================
 
 const VALIDATION_CASES = [
 
     // --------------------------------------------------------
-    // CASE 1: COMBINED TWO-DIMENSIONAL STRESS
+    // TEST 1: TWO-DIMENSIONAL STRESS ANALYSIS
     // --------------------------------------------------------
 
     {
+        id: 1,
 
-        name: "Stress Case 1 - Combined Loading",
+        name: "2D Stress Analysis - Test 1",
 
         category: "stress",
 
         inputs: {
 
             sigmaX: 100,
-
             sigmaY: 40,
-
             tauXY: 30,
-
             angle: 30
 
         },
@@ -285,16 +67,12 @@ const VALIDATION_CASES = [
         expected: {
 
             sigma1: 112.426407,
-
             sigma2: 27.573593,
-
             theta1: 22.5,
-
             maximumShear: 42.426407,
 
-            sigmaPrime: 110.980762,
-
-            tauPrime: -10.980762
+            sigmaXPrime: 110.980762,
+            tauXPrimeYPrime: -10.980762
 
         }
 
@@ -302,23 +80,21 @@ const VALIDATION_CASES = [
 
 
     // --------------------------------------------------------
-    // CASE 2: SECOND TWO-DIMENSIONAL STRESS STATE
+    // TEST 2: TWO-DIMENSIONAL STRESS ANALYSIS
     // --------------------------------------------------------
 
     {
+        id: 2,
 
-        name: "Stress Case 2 - Positive and Negative Shear",
+        name: "2D Stress Analysis - Test 2",
 
         category: "stress",
 
         inputs: {
 
             sigmaX: 80,
-
             sigmaY: 20,
-
             tauXY: -40,
-
             angle: 45
 
         },
@@ -326,16 +102,12 @@ const VALIDATION_CASES = [
         expected: {
 
             sigma1: 100,
-
             sigma2: 0,
-
             theta1: -26.565051,
-
             maximumShear: 50,
 
-            sigmaPrime: 10,
-
-            tauPrime: -30
+            sigmaXPrime: 10,
+            tauXPrimeYPrime: -30
 
         }
 
@@ -343,12 +115,13 @@ const VALIDATION_CASES = [
 
 
     // --------------------------------------------------------
-    // CASE 3: RECTANGULAR ROSETTE
+    // TEST 3: RECTANGULAR STRAIN ROSETTE
     // --------------------------------------------------------
 
     {
+        id: 3,
 
-        name: "Rectangular Rosette - 0, 45, 90 Degrees",
+        name: "Rectangular Strain Rosette",
 
         category: "rosette",
 
@@ -367,18 +140,16 @@ const VALIDATION_CASES = [
         expected: {
 
             epsilonX: 500,
-
             epsilonY: 100,
-
             gammaXY: 0,
 
             epsilon1: 500,
-
             epsilon2: 100,
 
-            sigma1: 120.879121,
+            // CORRECTED EXPECTED PRINCIPAL STRESSES
 
-            sigma2: 58.241758
+            sigma1: 116.483516,
+            sigma2: 54.945055
 
         }
 
@@ -386,12 +157,13 @@ const VALIDATION_CASES = [
 
 
     // --------------------------------------------------------
-    // CASE 4: DELTA ROSETTE
+    // TEST 4: DELTA STRAIN ROSETTE
     // --------------------------------------------------------
 
     {
+        id: 4,
 
-        name: "Delta Rosette - 0, 60, 120 Degrees",
+        name: "Delta Strain Rosette",
 
         category: "rosette",
 
@@ -410,17 +182,13 @@ const VALIDATION_CASES = [
         expected: {
 
             epsilonX: 500,
-
             epsilonY: 166.666667,
-
             gammaXY: 230.940108,
 
-            epsilon1: 536.092,
-
-            epsilon2: 130.575,
+            epsilon1: 536.092084,
+            epsilon2: 130.574582,
 
             sigma1: 126.431749,
-
             sigma2: 64.044441
 
         }
@@ -431,14 +199,581 @@ const VALIDATION_CASES = [
 
 
 // ============================================================
-// 6. RUN ALL VALIDATION CASES
+// 3. NUMBER COMPARISON FUNCTION
+// ============================================================
+
+function compareValidationValue(expected, computed, tolerance) {
+
+    const error = Math.abs(expected - computed);
+
+    return {
+
+        expected: expected,
+
+        computed: computed,
+
+        error: error,
+
+        passed: error <= tolerance
+
+    };
+
+}
+
+
+// ============================================================
+// 4. VALIDATE STRESS ANALYSIS
+// ============================================================
+
+function validateStressCase(testCase) {
+
+    const input = testCase.inputs;
+
+    const result = calculateStressState(
+
+        input.sigmaX,
+        input.sigmaY,
+        input.tauXY,
+        input.angle
+
+    );
+
+    if (!result) {
+
+        throw new Error(
+            "Stress calculation returned no results."
+        );
+
+    }
+
+    const comparisons = [
+
+        {
+
+            parameter: "Maximum principal stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.sigma1,
+
+                result.principalStresses.sigma1,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        },
+
+        {
+
+            parameter: "Minimum principal stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.sigma2,
+
+                result.principalStresses.sigma2,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        },
+
+        {
+
+            parameter: "Principal direction",
+
+            unit: "degrees",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.theta1,
+
+                result.principalDirections.theta1,
+
+                VALIDATION_TOLERANCES.angle
+
+            )
+
+        },
+
+        {
+
+            parameter: "Maximum shear stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.maximumShear,
+
+                result.maximumShear,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        },
+
+        {
+
+            parameter: "Transformed normal stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.sigmaXPrime,
+
+                result.transformedStress.sigmaXPrime,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        },
+
+        {
+
+            parameter: "Transformed shear stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.tauXPrimeYPrime,
+
+                result.transformedStress.tauXPrimeYPrime,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        }
+
+    ];
+
+    return {
+
+        id: testCase.id,
+
+        name: testCase.name,
+
+        comparisons: comparisons,
+
+        passed: comparisons.every(
+
+            item => item.comparison.passed
+
+        )
+
+    };
+
+}
+
+
+// ============================================================
+// 5. VALIDATE STRAIN ROSETTE ANALYSIS
+// ============================================================
+
+function validateRosetteCase(testCase) {
+
+    const input = testCase.inputs;
+
+    const result = calculateRosetteAnalysis(
+
+        testCase.type,
+
+        input.measurements,
+
+        input.E,
+
+        input.nu
+
+    );
+
+    if (!result) {
+
+        throw new Error(
+            "Rosette calculation returned no results."
+        );
+
+    }
+
+    const comparisons = [
+
+        {
+
+            parameter: "Normal strain epsilon x",
+
+            unit: "microstrain",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.epsilonX,
+
+                result.strainComponents.epsilonX,
+
+                VALIDATION_TOLERANCES.strain
+
+            )
+
+        },
+
+        {
+
+            parameter: "Normal strain epsilon y",
+
+            unit: "microstrain",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.epsilonY,
+
+                result.strainComponents.epsilonY,
+
+                VALIDATION_TOLERANCES.strain
+
+            )
+
+        },
+
+        {
+
+            parameter: "Engineering shear strain",
+
+            unit: "microstrain",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.gammaXY,
+
+                result.strainComponents.gammaXY,
+
+                VALIDATION_TOLERANCES.strain
+
+            )
+
+        },
+
+        {
+
+            parameter: "Maximum principal strain",
+
+            unit: "microstrain",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.epsilon1,
+
+                result.principalStrains.epsilon1,
+
+                VALIDATION_TOLERANCES.strain
+
+            )
+
+        },
+
+        {
+
+            parameter: "Minimum principal strain",
+
+            unit: "microstrain",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.epsilon2,
+
+                result.principalStrains.epsilon2,
+
+                VALIDATION_TOLERANCES.strain
+
+            )
+
+        },
+
+        {
+
+            parameter: "Maximum principal stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.sigma1,
+
+                result.stresses.sigma1,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        },
+
+        {
+
+            parameter: "Minimum principal stress",
+
+            unit: "MPa",
+
+            comparison: compareValidationValue(
+
+                testCase.expected.sigma2,
+
+                result.stresses.sigma2,
+
+                VALIDATION_TOLERANCES.stress
+
+            )
+
+        }
+
+    ];
+
+    return {
+
+        id: testCase.id,
+
+        name: testCase.name,
+
+        comparisons: comparisons,
+
+        passed: comparisons.every(
+
+            item => item.comparison.passed
+
+        )
+
+    };
+
+}
+
+
+// ============================================================
+// 6. FORMAT VALIDATION VALUES
+// ============================================================
+
+function formatValidationNumber(value) {
+
+    // Prevent display of negative zero.
+
+    if (Math.abs(value) < 0.0000005) {
+
+        value = 0;
+
+    }
+
+    return Number(value).toFixed(4);
+
+}
+
+
+// ============================================================
+// 7. DISPLAY INDIVIDUAL VALIDATION RESULTS
+// ============================================================
+
+function displayValidationCase(testResult) {
+
+    let html = "";
+
+    const status = testResult.passed ? "PASS" : "FAIL";
+
+    const statusClass = testResult.passed
+        ? "validation-pass"
+        : "validation-fail";
+
+    html += `
+        <div class="validation-test-card">
+
+            <h3>${testResult.name}</h3>
+
+            <p>
+                Test status:
+                <strong class="${statusClass}">
+                    ${status}
+                </strong>
+            </p>
+
+            <div class="table-responsive">
+
+                <table class="validation-table">
+
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Expected</th>
+                            <th>Computed</th>
+                            <th>Absolute Error</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+    `;
+
+    testResult.comparisons.forEach(function(item) {
+
+        const comparison = item.comparison;
+
+        const passed = comparison.passed;
+
+        const rowClass = passed
+            ? "validation-pass"
+            : "validation-fail";
+
+        html += `
+            <tr>
+
+                <td>${item.parameter}</td>
+
+                <td>
+                    ${formatValidationNumber(
+                        comparison.expected
+                    )}
+                    ${item.unit}
+                </td>
+
+                <td>
+                    ${formatValidationNumber(
+                        comparison.computed
+                    )}
+                    ${item.unit}
+                </td>
+
+                <td>
+                    ${comparison.error.toFixed(6)}
+                </td>
+
+                <td class="${rowClass}">
+                    ${passed ? "PASS" : "FAIL"}
+                </td>
+
+            </tr>
+        `;
+
+    });
+
+    html += `
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    `;
+
+    return html;
+
+}
+
+
+// ============================================================
+// 8. DISPLAY OVERALL VALIDATION RESULTS
+// ============================================================
+
+function displayValidationResults(testResults) {
+
+    const output = document.getElementById(
+        "validationResults"
+    );
+
+    if (!output) {
+
+        console.error(
+            "Validation results container not found."
+        );
+
+        return;
+
+    }
+
+    const totalTests = testResults.length;
+
+    const passedTests = testResults.filter(
+        test => test.passed
+    ).length;
+
+    const failedTests = totalTests - passedTests;
+
+    const allPassed = failedTests === 0;
+
+    let html = "";
+
+    html += `
+        <div class="validation-summary">
+
+            <h2>Validation Summary</h2>
+
+            <p>
+                Total test cases:
+                <strong>${totalTests}</strong>
+            </p>
+
+            <p class="validation-pass">
+                Passed test cases:
+                <strong>${passedTests}</strong>
+            </p>
+
+            <p class="validation-fail">
+                Failed test cases:
+                <strong>${failedTests}</strong>
+            </p>
+
+            <h3 class="${
+                allPassed
+                    ? "validation-pass"
+                    : "validation-fail"
+            }">
+
+                ${
+                    allPassed
+                        ? "ALL VALIDATION TESTS PASSED"
+                        : "SOME VALIDATION TESTS FAILED"
+                }
+
+            </h3>
+
+        </div>
+    `;
+
+    testResults.forEach(function(testResult) {
+
+        html += displayValidationCase(testResult);
+
+    });
+
+    output.innerHTML = html;
+
+}
+
+
+// ============================================================
+// 9. RUN COMPLETE VALIDATION SUITE
 // ============================================================
 
 function runValidationSuite() {
 
-    const results = [];
+    const output = document.getElementById(
+        "validationResults"
+    );
 
-    for (const testCase of VALIDATION_CASES) {
+    if (output) {
+
+        output.innerHTML = `
+            <p>Running engineering validation tests...</p>
+        `;
+
+    }
+
+    const testResults = [];
+
+    VALIDATION_CASES.forEach(function(testCase) {
 
         try {
 
@@ -448,254 +783,95 @@ function runValidationSuite() {
 
                 result = validateStressCase(testCase);
 
-            } else {
+            }
+
+            else if (testCase.category === "rosette") {
 
                 result = validateRosetteCase(testCase);
 
             }
 
-            results.push(result);
+            else {
 
-        } catch (error) {
+                throw new Error(
+                    "Unknown validation test category."
+                );
 
-            results.push({
+            }
+
+            testResults.push(result);
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "Validation error in " + testCase.name,
+                error
+            );
+
+            testResults.push({
+
+                id: testCase.id,
 
                 name: testCase.name,
 
-                category: testCase.category,
-
                 passed: false,
 
-                error: error.message,
+                comparisons: [],
 
-                comparisons: []
+                error: error.message
 
             });
 
         }
 
-    }
+    });
 
-    return results;
+    displayValidationResults(testResults);
+
+    // Store results for external inspection.
+
+    window.lastValidationResults = testResults;
+
+    console.log(
+        "EMT 5203 Validation Results:",
+        testResults
+    );
+
+    return testResults;
 
 }
 
 
 // ============================================================
-// 7. DISPLAY VALIDATION RESULTS
+// 10. INITIALIZE VALIDATION MODULE
 // ============================================================
 
-function displayValidationResults(results) {
+document.addEventListener("DOMContentLoaded", function() {
 
-    const output = document.getElementById(
-        "validationResults"
+    const validationButton = document.getElementById(
+        "runValidation"
     );
 
-    if (!output) {
+    if (validationButton) {
 
-        throw new Error(
-            "Validation results display area was not found."
+        validationButton.addEventListener(
+            "click",
+            runValidationSuite
         );
 
     }
 
-
-    const totalCases = results.length;
-
-    const passedCases = results.filter(
-        item => item.passed
-    ).length;
-
-    const failedCases = totalCases - passedCases;
-
-
-    let html = `
-
-        <h3>Engineering Validation Report</h3>
-
-        <p>
-            Total test cases: ${totalCases}
-            |
-            Passed: ${passedCases}
-            |
-            Failed: ${failedCases}
-        </p>
-
-        <h4>Detailed Comparison</h4>
-
-    `;
-
-
-    for (const test of results) {
-
-        html += `
-
-            <h4>${test.name}</h4>
-
-            <p>
-                Status:
-                <strong>
-                    ${test.passed ? "PASS" : "FAIL"}
-                </strong>
-            </p>
-
-        `;
-
-
-        if (test.error) {
-
-            html += `<p>${test.error}</p>`;
-
-            continue;
-
-        }
-
-
-        html += `
-
-            <table>
-
-                <tr>
-                    <th>Parameter</th>
-                    <th>Expected</th>
-                    <th>Computed</th>
-                    <th>Absolute Error</th>
-                    <th>Status</th>
-                </tr>
-
-        `;
-
-
-        for (const item of test.comparisons) {
-
-            html += `
-
-                <tr>
-
-                    <td>${item.parameter}</td>
-
-                    <td>
-                        ${item.expected.toFixed(4)}
-                        ${item.unit}
-                    </td>
-
-                    <td>
-                        ${item.actual.toFixed(4)}
-                        ${item.unit}
-                    </td>
-
-                    <td>
-                        ${item.error.toFixed(6)}
-                    </td>
-
-                    <td>
-                        ${item.passed ? "PASS" : "FAIL"}
-                    </td>
-
-                </tr>
-
-            `;
-
-        }
-
-
-        html += `</table>`;
-
-    }
-
-
-    html += `
-
-        <h3>
-            Overall Result:
-            ${failedCases === 0 ? "ALL TESTS PASSED" : "VALIDATION FAILURES DETECTED"}
-        </h3>
-
-        <p>
-            Acceptance criteria: Absolute error must not exceed
-            the specified numerical tolerance.
-        </p>
-
-    `;
-
-
-    output.innerHTML = html;
-
-
-    return {
-
-        totalCases,
-
-        passedCases,
-
-        failedCases,
-
-        allPassed: failedCases === 0
-
-    };
-
-}
-
-
-// ============================================================
-// 8. VALIDATION BUTTON
-// ============================================================
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const button = document.getElementById(
-        "runValidation"
+    console.log(
+        "EMT 5203 Validation Module Loaded Successfully."
     );
-
-    if (!button) return;
-
-
-    button.addEventListener("click", function () {
-
-        try {
-
-            const results = runValidationSuite();
-
-            const summary = displayValidationResults(results);
-
-            window.lastValidationReport = {
-
-                results,
-
-                summary,
-
-                generatedAt: new Date().toISOString()
-
-            };
-
-            console.log(
-                "EMT 5203 Validation Report:",
-                window.lastValidationReport
-            );
-
-        } catch (error) {
-
-            const output = document.getElementById(
-                "validationResults"
-            );
-
-            if (output) {
-
-                output.textContent = error.message;
-
-            }
-
-            console.error(error);
-
-        }
-
-    });
 
 });
 
 
 // ============================================================
-// 9. EXPORT VALIDATION FUNCTIONS
+// 11. EXPOSE VALIDATION FUNCTION
 // ============================================================
 
 window.runValidationSuite = runValidationSuite;
