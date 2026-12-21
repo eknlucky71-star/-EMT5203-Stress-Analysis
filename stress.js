@@ -1,14 +1,13 @@
-
 /* =========================================================
    EMT 5203 - EXPERIMENTAL STRESS ANALYSIS
    MODULE 1: TWO-DIMENSIONAL STRESS ANALYSIS
 
    Functions:
-   1. Stress transformation
-   2. Principal stresses
-   3. Principal directions
-   4. Maximum in-plane shear stress
-   5. Mohr's circle data
+1. Stress transformation
+2. Principal stresses
+3. Principal directions
+4. Maximum in-plane shear stress
+5. Mohr's circle data
 ========================================================= */
 
 "use strict";
@@ -336,83 +335,71 @@ function displayStressResults(results) {
 // 5. USER INPUT AND CALCULATION BUTTON
 // =========================================================
 
+function runStressCalculationFromInputs() {
+
+    const output = document.getElementById("stressResults");
+
+    try {
+
+        const ids = ["sigmaX", "sigmaY", "tauXY", "angle"];
+        const fields = {};
+
+        for (const id of ids) {
+            const el = document.getElementById(id);
+            if (!el || el.value.trim() === "") {
+                throw new Error("Please complete all input fields.");
+            }
+            fields[id] = Number(el.value);
+        }
+
+        const { sigmaX, sigmaY, tauXY, angle } = fields;
+
+        if (![sigmaX, sigmaY, tauXY, angle].every(Number.isFinite)) {
+            throw new Error("Please enter valid numerical values.");
+        }
+
+        const results = calculateStressState(
+            sigmaX,
+            sigmaY,
+            tauXY,
+            angle
+        );
+
+        window.lastStressAnalysis = results;
+
+        displayStressResults(results);
+
+        if (typeof updateStressVisualizations === "function") {
+            updateStressVisualizations(results);
+        }
+
+    } catch (error) {
+
+        if (output) {
+            output.innerHTML = `
+                <h3>Calculation Error</h3>
+                <p>${error.message}</p>
+            `;
+        } else {
+            console.error("Stress calculation error:", error);
+        }
+
+    }
+
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
-    const calculateButton =
-        document.getElementById("calculateStress");
+    const calculateButton = document.getElementById("calculateStress");
 
     if (!calculateButton) {
         console.error("Stress calculation button was not found.");
         return;
     }
 
-    calculateButton.addEventListener("click", function () {
+    calculateButton.addEventListener("click", runStressCalculationFromInputs);
 
-        try {
-
-            const sigmaX = Number(
-                document.getElementById("sigmaX").value
-            );
-
-            const sigmaY = Number(
-                document.getElementById("sigmaY").value
-            );
-
-            const tauXY = Number(
-                document.getElementById("tauXY").value
-            );
-
-            const angle = Number(
-                document.getElementById("angle").value
-            );
-
-            // Check for empty inputs
-            const ids = ["sigmaX", "sigmaY", "tauXY", "angle"];
-
-            for (const id of ids) {
-
-                const field = document.getElementById(id);
-
-                if (field.value.trim() === "") {
-                    throw new Error("Please complete all input fields.");
-                }
-
-            }
-
-            if (![sigmaX, sigmaY, tauXY, angle].every(Number.isFinite)) {
-                throw new Error("Please enter valid numerical values.");
-            }
-
-            // Perform calculations
-            const results = calculateStressState(
-                sigmaX,
-                sigmaY,
-                tauXY,
-                angle
-            );
-
-            // Save results for the visualization module
-            window.lastStressAnalysis = results;
-
-            // Display calculated values
-            displayStressResults(results);
-
-            // Update graphs when visualization module is available
-            if (typeof updateStressVisualizations === "function") {
-                updateStressVisualizations(results);
-            }
-
-        } catch (error) {
-
-            const output = document.getElementById("stressResults");
-
-            output.innerHTML = `
-                <h3>Calculation Error</h3>
-                <p>${error.message}</p>
-            `;
-
-        }
-
-    });
+    // Render default values and Mohr's circle / rotated element on load
+    runStressCalculationFromInputs();
 
 });
