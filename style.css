@@ -545,3 +545,50 @@ footer {
         padding: 7px;
     }
 }
+
+/* =====================================================
+   LARGE ENGINEERING DIAGRAMS
+   ===================================================== */
+
+canvas {
+    display: block;
+    width: 100% !important;
+    height: 520px !important;
+    min-height: 520px;
+    max-width: 100%;
+    margin: 20px auto;
+}
+
+/* Give diagram sections more horizontal space */
+#mohrChart,
+#stressElementChart,
+#rectangularChart,
+#deltaChart {
+    width: 100% !important;
+    height: 520px !important;
+    min-height: 520px;
+}
+
+/* Prevent diagram containers from restricting canvas size */
+.visualization-container,
+.chart-container,
+.diagram-container {
+    width: 100%;
+    max-width: 1200px;
+    min-height: 540px;
+    margin: 20px auto;
+    padding: 15px;
+    overflow: visible;
+}
+
+/* Responsive sizing for smaller screens */
+@media (max-width: 768px) {
+    canvas,
+    #mohrChart,
+    #stressElementChart,
+    #rectangularChart,
+    #deltaChart {
+        height: 380px !important;
+        min-height: 380px;
+    }
+}
